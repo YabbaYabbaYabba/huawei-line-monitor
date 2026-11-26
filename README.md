@@ -61,7 +61,7 @@ The script is built from `scriptable/src/` plus the shared dashboard in `app/sta
 
 ```
 iPhone (Safari / home-screen app)
-        │  http://<nas>:8089
+        │  http://<nas>:8087
         ▼
 Line Monitor (Docker on the NAS) ── reads every 5 min + on Refresh ──▶ Huawei box https://192.168.18.1
         │                                                              (its own web pages)
@@ -98,9 +98,9 @@ You need Docker: Container Station on QNAP, or Docker on UGREEN.
    sudo docker compose up -d --build
    sudo docker compose logs --tail 20
    ```
-6. Open `http://<NAS-IP>:8089` from a device on the home network.
+6. Open `http://<NAS-IP>:8087` from a device on the home network.
 
-It uses port **8089**, so it can run next to pure-line-monitor (8088) while you switch over. To update later, download the archive again into a new folder, copy your `.env` across, and run `sudo docker compose up -d --build`. The history lives in a Docker volume (`line-data`), so it is kept.
+It uses port **8087**, so it can run next to pure-line-monitor (8088) while you switch over. To update later, download the archive again into a new folder, copy your `.env` across, and run `sudo docker compose up -d --build`. The history lives in a Docker volume (`line-data`), so it is kept.
 
 ### Without Docker
 
@@ -114,7 +114,7 @@ python -m app.server   # http://<machine>:8080
 
 ## Put it on your iPhone
 
-1. On the iPhone, connected to home Wi-Fi (or over a VPN), open **Safari** and go to `http://<NAS-IP>:8089`.
+1. On the iPhone, connected to home Wi-Fi (or over a VPN), open **Safari** and go to `http://<NAS-IP>:8087`.
 2. Tap **Share** → **Add to Home Screen** → **Add**.
 
 It opens full-screen like an app. Tap **Refresh** to read the box straight away. The page also updates itself every minute while open, and the server keeps reading every 5 minutes even when the phone is closed.
