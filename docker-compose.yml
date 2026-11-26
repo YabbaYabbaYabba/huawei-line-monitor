@@ -1,0 +1,15 @@
+services:
+  line-monitor:
+    build: .
+    container_name: huawei-line-monitor
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: Europe/Dublin
+    ports:
+      - "8089:8080"
+    volumes:
+      - line-data:/data
+
+volumes:
+  line-data:
