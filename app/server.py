@@ -195,7 +195,8 @@ def _friendly(e: Exception) -> str:
 # ---------------------------------------------------------------- web
 
 
-PUBLIC = {"/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/healthz"}
+PUBLIC = {"/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png",
+          "/favicon.ico", "/favicon-32.png", "/healthz"}
 
 
 @web.middleware
