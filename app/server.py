@@ -248,6 +248,10 @@ async def security(request: web.Request, handler):
     })
     if request.path.startswith("/api/"):
         resp.headers["Cache-Control"] = "no-store"
+    elif "Cache-Control" not in resp.headers:
+        # static files: browsers must check for a new version (cheap ETag check), so an update
+        # never leaves an old app.js / style.css cached next to a new index.html
+        resp.headers["Cache-Control"] = "no-cache"
     return resp
 
 
