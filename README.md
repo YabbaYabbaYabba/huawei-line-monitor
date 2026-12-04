@@ -34,6 +34,18 @@ The Huawei box allows **one web login per user**. Each reading logs in, reads th
 
 When you want to use the box's admin page, tap **Pause 1 h** at the bottom of the dashboard (or stop the container). **Resume readings** starts them again. A reading takes about a second, so the chance of it landing while you click around is small, but it does happen.
 
+## Stop and start monitoring
+
+Tap **Stop monitoring** at the bottom of the dashboard to stop all readings until you decide to monitor the line again. While stopped:
+
+- nothing logs in to the Huawei box: no automatic readings and no Refresh
+- the dashboard shows the last reading, the history and a **Stopped** badge
+- it stays stopped across container restarts and NAS reboots (the setting is kept in the database in `/data`)
+
+The big button at the bottom turns into **Start monitoring**. Tap it to take a reading straight away and go back to a reading every 5 minutes.
+
+The same thing from a script: `curl -X POST "http://NAS:8080/api/monitoring?on=0"` stops it and `?on=1` starts it (add `-u x:APP_PASSWORD` if you set one).
+
 ## iPhone only (Scriptable)
 
 The app runs inside [Scriptable](https://apps.apple.com/app/scriptable/id1405459188), a free app that runs JavaScript on iOS. Safari can't do this, because it won't let a web page talk to the Huawei box; Scriptable can. The box's password is stored in the iPhone **Keychain** and only ever sent to the box.
@@ -153,7 +165,7 @@ With readings 5 minutes apart, several drops in one burst show as one resync. Th
 | --- | --- |
 | "Login to the Huawei box failed" | Check the username and password by logging in at https://192.168.18.1. Then restart the app. |
 | "The box has locked logins" | Wait the minutes it says, then restart the app. |
-| You keep getting logged out of the box's admin page | That's the monitor reading it. Tap **Pause 1 h** on the dashboard first. |
+| You keep getting logged out of the box's admin page | That's the monitor reading it. Tap **Pause 1 h** (or **Stop monitoring**) on the dashboard first. |
 | "Can't reach the Huawei box" | Run the reachability check from the NAS (setup step 4) |
 | "The Huawei box didn't accept the session" | Someone logged in to the box at the same moment. It sorts itself out on the next reading. |
 

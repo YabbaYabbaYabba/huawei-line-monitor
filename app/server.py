@@ -74,11 +74,32 @@ class Monitor:
         self.polls = 0
         self.fails = 0
         self.login_fails = 0
+        self.wake = asyncio.Event()
+        stopped = self.store.get_meta("stopped_since")  # kept in the database, so a restart stays stopped
         self.state = {"ok": None, "error": None, "log_error": None, "retry_in": None,
-                      "last_ok_ts": None, "last_try_ts": None, "last_log_ts": None, "paused_until": None}
+                      "last_ok_ts": None, "last_try_ts": None, "last_log_ts": None, "paused_until": None,
+                      "stopped_since": float(stopped) if stopped else None}
+        if stopped:
+            log.info("Monitoring is stopped (from the dashboard); press Start monitoring to resume")
+
+    def set_monitoring(self, on: bool) -> None:
+        """Stop readings until started again (survives restarts), or start them and read right away."""
+        if on:
+            self.state["stopped_since"] = None
+            self.state["paused_until"] = None
+            self.store.set_meta("stopped_since", "")
+            self.wake.set()  # take a reading now instead of waiting out the current sleep
+        elif not self.state["stopped_since"]:
+            now = time.time()
+            self.state["stopped_since"] = now
+            self.state["retry_in"] = None
+            self.store.set_meta("stopped_since", str(now))
+        log.info("Monitoring %s", "started" if on else "stopped until started again")
 
     async def poll(self, manual: bool = False) -> None:
         async with self.lock:
+            if self.state["stopped_since"]:
+                return  # stopped from the dashboard: no logins to the box at all, Refresh included
             last = self.state["last_try_ts"]
             if manual and last and time.time() - last < CFG["min_refresh"]:
                 return  # be gentle with the box: a Refresh within a minute shows the last reading
@@ -132,7 +153,11 @@ class Monitor:
             await self.poll()
             if self.polls % 500 == 0:
                 self.store.prune(CFG["keep_days"])
-            await asyncio.sleep(self._delay())
+            try:  # sleep until the next reading, or until monitoring is started again
+                await asyncio.wait_for(self.wake.wait(), self._delay())
+            except asyncio.TimeoutError:
+                pass
+            self.wake.clear()
 
     # ------------------------------------------------------------ views
     def drops(self, since: float) -> list[dict]:
@@ -238,6 +263,16 @@ async def h_pause(request: web.Request):
     return web.json_response(mon.status(request.query.get("range", "24h")))
 
 
+async def h_monitoring(request: web.Request):
+    """Stop monitoring until started again (?on=0), or start it (?on=1)."""
+    mon: Monitor = request.app["mon"]
+    on = request.query.get("on")
+    if on not in ("0", "1"):
+        raise web.HTTPBadRequest()
+    mon.set_monitoring(on == "1")
+    return web.json_response(mon.status(request.query.get("range", "24h")))
+
+
 async def h_status(request: web.Request):
     mon: Monitor = request.app["mon"]
     return web.json_response(mon.status(request.query.get("range", "24h")))
@@ -293,6 +328,7 @@ def make_app() -> web.Application:
     app.router.add_get("/api/status", h_status)
     app.router.add_post("/api/refresh", h_refresh)
     app.router.add_post("/api/pause", h_pause)
+    app.router.add_post("/api/monitoring", h_monitoring)
     app.router.add_get("/api/debug/parse", h_debug_parse)
     app.router.add_static("/", STATIC, show_index=False, append_version=False)
     app.on_startup.append(on_start)

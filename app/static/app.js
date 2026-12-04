@@ -82,6 +82,26 @@ async function load(refresh = false) {
   }
 }
 
+async function setMonitoring(on) {
+  if (state.busy) return;
+  state.busy = true;
+  $("refresh").classList.add("busy");
+  try {
+    const res = await fetch(`/api/monitoring?on=${on ? 1 : 0}&range=${state.range}`, { method: "POST" });
+    if (!res.ok) throw new Error(`Server returned ${res.status}`);
+    state.data = await res.json();
+    render();
+  } catch (e) {
+    showBanner(`Can't reach the monitor: ${e.message}`, "bad");
+  } finally {
+    state.busy = false;
+    $("refresh").classList.remove("busy");
+  }
+  if (on) setTimeout(() => load(false), 4000); // the first reading after starting takes a moment
+}
+
+const isStopped = () => !!(state.data && state.data.router.stopped_since);
+
 // ---- bridge to the Scriptable app (EMBED only)
 let bridgeCb = null, pending = null;
 function send(action) {
@@ -116,7 +136,10 @@ function render() {
   const c = d.current;
   const r = d.router;
 
-  if (r.paused_until && r.paused_until > d.now) {
+  const stopped = !!r.stopped_since;
+  if (stopped) {
+    showBanner(`Monitoring stopped since ${timeOf(r.stopped_since)}, ${dayOf(r.stopped_since)}. Nothing logs in to the box until you press Start monitoring.` + (c ? " Showing the last reading." : ""), "warn");
+  } else if (r.paused_until && r.paused_until > d.now) {
     showBanner(`Paused until ${timeOf(r.paused_until)}, so you can use the box's own web page (it allows one login at a time). Refresh still reads now.`, "warn");
   } else if (r.ok === false) {
     const retry = r.retry_in ? ` Next try in ${Math.round(r.retry_in / 60)} min.` : "";
@@ -130,7 +153,8 @@ function render() {
 
   if (c) {
     const up = /^(up|showtime|connected)$/i.test(c.status || "");
-    if (r.ok !== false) setPill(up ? "ok" : "bad", up ? "Line up" : `Line ${c.status || "down"}`);
+    if (stopped) setPill("stopped", "Stopped");
+    else if (r.ok !== false) setPill(up ? "ok" : "bad", up ? "Line up" : `Line ${c.status || "down"}`);
     $("ds-rate").textContent = num(c.ds_rate);
     $("us-rate").textContent = num(c.us_rate);
     const pct = c.ds_max ? Math.min(100, (100 * c.ds_rate) / c.ds_max) : 0;
@@ -151,6 +175,8 @@ function render() {
     $("errors").textContent = c.crc_ds !== null && c.crc_ds !== undefined
       ? `Errors since sync: CRC ${k(c.crc_ds)} ↓ ${k(c.crc_us)} ↑ · FEC ${k(c.fec_ds)} ↓ ${k(c.fec_us)} ↑`
       : "";
+  } else if (stopped) {
+    setPill("stopped", "Stopped");
   } else if (r.ok !== false) {
     setPill("warn", "Waiting");
   }
@@ -163,7 +189,7 @@ function render() {
   const info = r.info || {};
   const line = { ...(r.line || {}), ...(c && c.standard ? { standard: c.standard, profile: c.profile } : {}) };
   $("sub").textContent = [info.model_name || "Huawei", line.standard || "VDSL2", r.host].filter(Boolean).join(" · ");
-  const auto = d.poll_seconds ? ` · auto every ${Math.round(d.poll_seconds / 60)} min` : "";
+  const auto = stopped ? " · monitoring stopped" : d.poll_seconds ? ` · auto every ${Math.round(d.poll_seconds / 60)} min` : "";
   $("updated").textContent = r.last_ok_ts ? `Updated ${ago(r.last_ok_ts)}${auto}` : "Not read yet";
   $("device").textContent = [info.software_version && `Firmware ${info.software_version}`,
     line.profile && line.profile.replace(/_/g, " ")].filter(Boolean).join(" · ");
@@ -172,6 +198,14 @@ function render() {
     const paused = r.paused_until && r.paused_until > d.now;
     pause.textContent = paused ? "Resume readings" : "Pause 1 h (to use the box's web page)";
     pause.dataset.paused = paused ? "1" : "";
+    pause.hidden = stopped;
+  }
+  const stop = $("stop");
+  if (stop) stop.hidden = stopped;
+  if (!EMBED) {
+    $("refresh").classList.toggle("start", stopped);
+    $("refresh").setAttribute("aria-label", stopped ? "Start monitoring" : "Refresh");
+    $("refresh-text").textContent = stopped ? "Start monitoring" : "Refresh";
   }
 
   renderChart();
@@ -344,8 +378,17 @@ function wireSeg(id, attr, key, reload) {
 document.addEventListener("DOMContentLoaded", () => {
   wireSeg("metric-seg", "metric", "metric", false);
   wireSeg("range-seg", "range", "range", !EMBED);
-  $("refresh").addEventListener("click", () => load(true));
+  $("refresh").addEventListener("click", () => (!EMBED && isStopped() ? setMonitoring(true) : load(true)));
   if (!EMBED) {
+    const controls = document.createElement("div");
+    controls.className = "controls";
+    const stop = document.createElement("button");
+    stop.id = "stop";
+    stop.className = "stop-btn";
+    stop.textContent = "Stop monitoring";
+    stop.addEventListener("click", () => {
+      if (confirm("Stop monitoring? No readings are taken until you press Start monitoring (this lasts through restarts).")) setMonitoring(false);
+    });
     const p = document.createElement("a");
     p.href = "#";
     p.id = "pause";
@@ -355,7 +398,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const res = await fetch(`/api/pause?minutes=${p.dataset.paused ? 0 : 60}&range=${state.range}`, { method: "POST" });
       if (res.ok) { state.data = await res.json(); render(); }
     });
-    $("device").after(p);
+    controls.append(stop, p);
+    $("device").after(controls);
   }
   if (EMBED) {
     const s = document.createElement("a");
