@@ -36,13 +36,14 @@ When you want to use the box's admin page, tap **Pause 1 h** at the bottom of th
 
 ## Stop and start monitoring
 
-Tap **Stop monitoring** at the bottom of the dashboard to stop all readings until you decide to monitor the line again. While stopped:
+The bar under the title always says whether monitoring is on ("Monitoring on · reads every 5 min") and has the **Refresh** button next to a red **Stop** button. Tap **Stop** to stop all readings until you decide to monitor the line again. While stopped:
 
+- the bar says **Monitoring stopped** in red, Refresh is greyed out and the red **Stop** button becomes a green **Start** button
 - nothing logs in to the Huawei box: no automatic readings and no Refresh
 - the dashboard shows the last reading, the history and a **Stopped** badge
 - it stays stopped across container restarts and NAS reboots (the setting is kept in the database in `/data`)
 
-The big button at the bottom turns into **Start monitoring**. Tap it to take a reading straight away and go back to a reading every 5 minutes.
+Tap **Start** to take a reading straight away and go back to a reading every 5 minutes.
 
 The same thing from a script: `curl -X POST "http://NAS:8080/api/monitoring?on=0"` stops it and `?on=1` starts it (add `-u x:APP_PASSWORD` if you set one).
 
@@ -165,7 +166,7 @@ With readings 5 minutes apart, several drops in one burst show as one resync. Th
 | --- | --- |
 | "Login to the Huawei box failed" | Check the username and password by logging in at https://192.168.18.1. Then restart the app. |
 | "The box has locked logins" | Wait the minutes it says, then restart the app. |
-| You keep getting logged out of the box's admin page | That's the monitor reading it. Tap **Pause 1 h** (or **Stop monitoring**) on the dashboard first. |
+| You keep getting logged out of the box's admin page | That's the monitor reading it. Tap **Pause 1 h** (or **Stop**) on the dashboard first. |
 | "Can't reach the Huawei box" | Run the reachability check from the NAS (setup step 4) |
 | "The Huawei box didn't accept the session" | Someone logged in to the box at the same moment. It sorts itself out on the next reading. |
 
