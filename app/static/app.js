@@ -85,7 +85,7 @@ async function load(refresh = false) {
 async function setMonitoring(on) {
   if (state.busy) return;
   state.busy = true;
-  $("refresh").classList.add("busy");
+  for (const id of ["stop", "start"]) $(id).disabled = true;
   try {
     const res = await fetch(`/api/monitoring?on=${on ? 1 : 0}&range=${state.range}`, { method: "POST" });
     if (!res.ok) throw new Error(`Server returned ${res.status}`);
@@ -95,12 +95,11 @@ async function setMonitoring(on) {
     showBanner(`Can't reach the monitor: ${e.message}`, "bad");
   } finally {
     state.busy = false;
-    $("refresh").classList.remove("busy");
+    for (const id of ["stop", "start"]) $(id).disabled = false;
   }
   if (on) setTimeout(() => load(false), 4000); // the first reading after starting takes a moment
 }
 
-const isStopped = () => !!(state.data && state.data.router.stopped_since);
 
 // ---- bridge to the Scriptable app (EMBED only)
 let bridgeCb = null, pending = null;
@@ -138,7 +137,7 @@ function render() {
 
   const stopped = !!r.stopped_since;
   if (stopped) {
-    showBanner(`Monitoring stopped since ${timeOf(r.stopped_since)}, ${dayOf(r.stopped_since)}. Nothing logs in to the box until you press Start monitoring.` + (c ? " Showing the last reading." : ""), "warn");
+    showBanner(`Monitoring stopped since ${timeOf(r.stopped_since)}, ${dayOf(r.stopped_since)}. Nothing logs in to the box until you press Start.` + (c ? " Showing the last reading." : ""), "warn");
   } else if (r.paused_until && r.paused_until > d.now) {
     showBanner(`Paused until ${timeOf(r.paused_until)}, so you can use the box's own web page (it allows one login at a time). Refresh still reads now.`, "warn");
   } else if (r.ok === false) {
@@ -200,16 +199,26 @@ function render() {
     pause.dataset.paused = paused ? "1" : "";
     pause.hidden = stopped;
   }
-  const stop = $("stop");
-  if (stop) stop.hidden = stopped;
-  if (!EMBED) {
-    $("refresh").classList.toggle("start", stopped);
-    $("refresh").setAttribute("aria-label", stopped ? "Start monitoring" : "Refresh");
-    $("refresh-text").textContent = stopped ? "Start monitoring" : "Refresh";
-  }
+  renderControls(d, r, stopped);
 
   renderChart();
   renderDrops();
+}
+
+// control bar: one clear state line, and only the button that changes it (red Stop or green Start)
+function renderControls(d, r, stopped) {
+  const paused = !stopped && r.paused_until && r.paused_until > d.now;
+  const every = d.poll_seconds ? ` · reads every ${Math.round(d.poll_seconds / 60)} min` : "";
+  $("mon-state").className = "mon-state " + (stopped ? "off" : paused ? "" : "on");
+  $("mon-text").textContent = EMBED ? "Reads the box when opened"
+    : stopped ? "Monitoring stopped"
+    : paused ? `Paused until ${timeOf(r.paused_until)}`
+    : "Monitoring on" + every;
+  if (EMBED) return;
+  $("stop").hidden = stopped;
+  $("start").hidden = !stopped;
+  $("refresh").disabled = stopped;
+  $("refresh").title = stopped ? "Press Start to read the box again" : "Read the box now";
 }
 
 function renderDrops() {
@@ -378,17 +387,14 @@ function wireSeg(id, attr, key, reload) {
 document.addEventListener("DOMContentLoaded", () => {
   wireSeg("metric-seg", "metric", "metric", false);
   wireSeg("range-seg", "range", "range", !EMBED);
-  $("refresh").addEventListener("click", () => (!EMBED && isStopped() ? setMonitoring(true) : load(true)));
+  $("refresh").addEventListener("click", () => load(true));
   if (!EMBED) {
+    $("stop").addEventListener("click", () => {
+      if (confirm("Stop monitoring? No readings are taken until you press Start (this lasts through restarts).")) setMonitoring(false);
+    });
+    $("start").addEventListener("click", () => setMonitoring(true));
     const controls = document.createElement("div");
     controls.className = "controls";
-    const stop = document.createElement("button");
-    stop.id = "stop";
-    stop.className = "stop-btn";
-    stop.textContent = "Stop monitoring";
-    stop.addEventListener("click", () => {
-      if (confirm("Stop monitoring? No readings are taken until you press Start monitoring (this lasts through restarts).")) setMonitoring(false);
-    });
     const p = document.createElement("a");
     p.href = "#";
     p.id = "pause";
@@ -398,7 +404,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const res = await fetch(`/api/pause?minutes=${p.dataset.paused ? 0 : 60}&range=${state.range}`, { method: "POST" });
       if (res.ok) { state.data = await res.json(); render(); }
     });
-    controls.append(stop, p);
+    controls.append(p);
     $("device").after(controls);
   }
   if (EMBED) {

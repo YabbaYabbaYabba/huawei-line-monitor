@@ -26,6 +26,24 @@
     <span class="pill" id="pill"><i></i><b id="pill-text">Loading</b></span>
   </header>
 
+  <section class="card controls-bar" id="controls">
+    <div class="mon-state" id="mon-state"><i></i><span id="mon-text">Loading</span></div>
+    <div class="btns">
+      <button class="btn" id="refresh" type="button" aria-label="Refresh now">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>
+        <span>Refresh</span>
+      </button>
+      <button class="btn stop" id="stop" type="button" hidden>
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor"/></svg>
+        <span>Stop</span>
+      </button>
+      <button class="btn start" id="start" type="button" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+        <span>Start</span>
+      </button>
+    </div>
+  </section>
+
   <div class="banner" id="banner" hidden></div>
 
   <section class="card hero">
@@ -101,10 +119,5 @@
   </footer>
 </main>
 
-<button class="fab" id="refresh" aria-label="Refresh">
-  <svg class="i-refresh" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>
-  <svg class="i-start" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
-  <span id="refresh-text">Refresh</span>
-</button>
 </body>
 </html>
