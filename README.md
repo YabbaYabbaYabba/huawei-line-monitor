@@ -13,7 +13,7 @@ It is the sister project of [pure-line-monitor](https://github.com/YabbaYabbaYab
 
 | Dark | Light |
 | --- | --- |
-| <img src="docs/screenshot-dark.png" width="300"> | <img src="docs/screenshot-light.png" width="300"> |
+| <img src="docs/dashboard-dark.png" width="300"> | <img src="docs/dashboard-light.png" width="300"> |
 
 *(Screenshots use demo data from the fake router in `tests/`.)*
 
